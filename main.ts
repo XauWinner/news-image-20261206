@@ -1,42 +1,58 @@
-// News-image entry: draws the 6 December 2026 world-news front page (1024x1024 PNG).
-// Node 22+, standard library only, no network. The program draws every pixel
-// itself (bitmap font + PNG encoder below) and writes /output/entry.png
-// (or $MAKEFUN_OUTPUT_DIR/entry.png). Deterministic: two runs write identical bytes.
+// News-image REBUILD: draws the 6 December 2026 world-news front page
+// (1024x1024 PNG). Node 22+, standard library only, no network. The program
+// draws every pixel itself (proportional bitmap font + PNG encoder below)
+// and writes /output/entry.png (or $MAKEFUN_OUTPUT_DIR/entry.png).
+// Deterministic: two runs write identical bytes. Guard: the PNG must be
+// 1024x1024 and at most 1 MiB or the program exits 1 without writing.
 //
-// Stories — all verified 6 December 2026 (see the per-story source notes):
+// Rebuild of v1 (submission 01a248f3, entry #85). v1 carried the F1 Abu Dhabi
+// GP and WCC Game 10 as PREVIEWS because neither had run yet when v1 was
+// built. Both results are now in, and both were dramatic, so this rebuild
+// replaces those two preview cards with RESULT cards. Everything else keeps
+// v1's four verified hard stories. No 7 December news enters.
+//
+// Stories — all verified 6 December 2026 (per-story source notes):
 //  1. SpaceX Falcon 9 launches NROL-132 from Vandenberg, 5 Dec 21:00 UTC
 //     = 6 Dec 04:00 WIB; 16th batch of NRO proliferated-architecture spy
 //     satellites; booster B1088 lands on drone ship OCISLY; NRO confirms
-//     deployment. (Spaceflight Now, SpaceX, spacelaunchnow.app)
+//     deployment; 81st Vandenberg launch of 2026.
+//     (Spaceflight Now, SpaceX, spacelaunchnow.app — verified for v1)
 //  2. Beirut clashes enter their sixth day; Hezbollah supporters keep
 //     protesting the explosives-case referral; 100 security staff hurt in
 //     total (cumulative figure, per PM Salam, updated 6 Dec).
-//     (The Times, MTV via nextnews24, Al Jazeera)
+//     (The Times, MTV via nextnews24, Al Jazeera — verified for v1)
 //  3. Finland marks Independence Day: President Stubb hosts ~1,700 guests
 //     at the palace reception; torchlight procession in Helsinki.
-//     (presidentti.fi — Office of the President of Finland)
-//  4. F1 Abu Dhabi Grand Prix TODAY, 13:00 UTC (20:00 WIB): Hadjar on pole
-//     (1:23.956, qualifying 5 Dec); Antonelli already champion, 427 pts
-//     (title sealed in Mexico); Red Bull and McLaren tied on 456 pts in
-//     the fight for third in the constructors' standings.
-//     (F1 / race schedule; no result claimed — the race has not run yet)
-//  5. World Chess Championship Game 10 TODAY, 15:00 CET (21:00 WIB),
-//     Fondation Martin Bodmer, Geneva: Gukesh (White) trails Sindarov
-//     3.5-5.5 after nine games and needs a win. (FIDE regulations /
-//     worldchess.com; no result claimed)
+//     (presidentti.fi — Office of the President of Finland — verified for v1)
+//  4. F1 Abu Dhabi GP RESULT, 6 Dec, Yas Marina, 58 laps: Max Verstappen
+//     (Red Bull) wins his 5th race of the season and 6th Abu Dhabi win,
+//     passing Oscar Piastri (McLaren) on lap 57 at Turn 9, by +1.672s.
+//     Top 5: VER 1:27:36.635, PIA +1.672, Antonelli +2.315, Russell
+//     +9.533, Norris +13.790 (demoted P4 to P5 by a 5-sec penalty, lap 57).
+//     Constructors: Red Bull and McLaren started TIED 456-456; final
+//     Red Bull 485, McLaren 484 — Red Bull takes P3 by ONE point.
+//     (Caveat: McLaren filed notice of intention to appeal the final
+//     classification, so the card says "edges" and gives the points.)
+//     (formula1.com, grandprix.com, autosport.com — verified 7 Dec 11:15 WIB)
+//  5. World Chess Championship Game 10 RESULT, 6 Dec, Geneva: DRAW in
+//     43 moves (Petroff Defence, Nimzowitsch Attack C42). Gukesh (White,
+//     champion) sacrificed the exchange (17.Ng5), was objectively winning
+//     for the first time in the match, but missed the one winning move
+//     25.a4!! (played 25.f4 instead); Sindarov survived, the game ended
+//     in perpetual check. Match score: Sindarov 6-4 Gukesh, 4 games left
+//     (first to 7.5). (chess.com, chessworld.net — verified 7 Dec 11:15 WIB)
 //  6. IRGC claims five oil tankers caught fire in the Strait of Hormuz,
 //     first reported 6 Dec 00:34 CET; UKMTO confirms a tanker hit by a
 //     projectile 18 nm east of Fujairah (fire out, crew safe); AP could
-//     not independently verify the IRGC claim. (CDS News, Reuters/UKMTO, AP)
+//     not independently verify the IRGC claim. (CDS News, Reuters/UKMTO,
+//     AP — verified for v1)
 //
-// Deliberately NOT used (verified as 5 December or earlier): Fort Hood
-// execution, Fujian tunnel fire, Man Utd 3-1 Coventry, Houthi/Saudi
-// escalation, F-16 Hormuz crash, Doha Forum opening, Gaza tent floods,
-// Papua toll 62, China space-weapon test, Bitcoin below $41,000, MI6
-// 600,000 toll, Cuba leaflets, Greece tax-portal cyberattack, ZNPP
-// ceasefire, Leningrad icebreaker launch, Anil Menon space marathon,
-// KL Rahul vice-captaincy, New Asia Forum $194B, henna UNESCO, TSMC fab,
-// King/Queen Christmas card (PA published 23:21 UTC 5 Dec — a 5 Dec story).
+// Typography change vs v1: the 5x7 bitmap font is now PROPORTIONAL — each
+// glyph advances only as far as its ink reaches plus one unit of space,
+// instead of a fixed 6 units. Same glyphs, tighter setting, closer to a
+// typeset newspaper. The change is contained in glyphAdvance/drawChar;
+// wrap() and all overflow checks measure with the same function, so a
+// layout that passes here cannot overflow in the render.
 
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -45,6 +61,7 @@ import { deflateSync } from 'node:zlib';
 
 const W = 1024;
 const H = 1024;
+const MAX_BYTES = 1048576;
 
 // ---- palette (warm paper, navy ink) ----
 const PAPER: RGB = [250, 246, 238];
@@ -55,9 +72,7 @@ const LIGHT_GREY: RGB = [180, 175, 165];
 const CRIMSON: RGB = [165, 30, 30];
 const TEAL: RGB = [42, 157, 143];
 const SAFFRON: RGB = [214, 110, 45];
-const SAND: RGB = [176, 128, 32];
 const BLUE: RGB = [46, 95, 163];
-const GREEN: RGB = [90, 125, 42];
 const PURPLE: RGB = [108, 79, 161];
 const WHITE: RGB = [255, 255, 255];
 const DARK: RGB = [40, 40, 40];
@@ -160,6 +175,32 @@ const GLYPHS: Record<string, number[]> = {
   '>': [8, 4, 2, 1, 2, 4, 8], $: [4, 15, 20, 14, 5, 30, 4],
 };
 
+// ---- proportional metrics: a glyph's ink span, in columns ----
+// leftmost/rightmost set column over the 7 rows; advance = ink width + 1
+// unit of space. A blank glyph (space) advances 3 units.
+function glyphSpan(ch: string): [number, number] {
+  const g = GLYPHS[ch];
+  if (!g) throw new Error(`no glyph for ${JSON.stringify(ch)}`);
+  let lo = 5;
+  let hi = -1;
+  for (const row of g) {
+    for (let col = 0; col < 5; col++) {
+      if ((row >> (4 - col)) & 1) {
+        if (col < lo) lo = col;
+        if (col > hi) hi = col;
+      }
+    }
+  }
+  return [lo, hi];
+}
+
+function glyphAdvance(ch: string): number {
+  if (ch === ' ') return 3;
+  const [lo, hi] = glyphSpan(ch);
+  if (hi < 0) return 3;
+  return hi - lo + 2; // ink width + 1 unit of trailing space
+}
+
 // ---- canvas ----
 class Canvas {
   buf: Buffer;
@@ -254,26 +295,31 @@ class Canvas {
       }
     }
   }
-  // ---- text ----
+  // ---- proportional text ----
+  // Width of a string in pixels at a scale: sum of per-glyph advances.
   textWidth(text: string, scale: number): number {
-    return text.length * 6 * scale;
+    let w = 0;
+    for (const ch of text) w += glyphAdvance(ch) * scale;
+    return w;
   }
-  drawChar(x: number, y: number, ch: string, scale: number, c: RGB): void {
+  drawChar(x: number, y: number, ch: string, scale: number, c: RGB): number {
     const g = GLYPHS[ch];
     if (!g) throw new Error(`no glyph for ${JSON.stringify(ch)}`);
+    if (ch === ' ') return glyphAdvance(ch) * scale;
+    const [lo] = glyphSpan(ch);
     for (let r = 0; r < 7; r++) {
       const row = g[r]!;
       for (let col = 0; col < 5; col++) {
         if ((row >> (4 - col)) & 1) {
-          this.fillRect(x + col * scale, y + r * scale, scale, scale, c);
+          this.fillRect(x + (col - lo) * scale, y + r * scale, scale, scale, c);
         }
       }
     }
+    return glyphAdvance(ch) * scale;
   }
   drawText(x: number, y: number, text: string, scale: number, c: RGB): void {
-    for (let i = 0; i < text.length; i++) {
-      this.drawChar(x + i * 6 * scale, y, text[i]!, scale, c);
-    }
+    let cx = x;
+    for (const ch of text) cx += this.drawChar(cx, y, ch, scale, c);
   }
   drawTextCentered(cx: number, y: number, text: string, scale: number, c: RGB): void {
     this.drawText(cx - Math.floor(this.textWidth(text, scale) / 2), y, text, scale, c);
@@ -418,7 +464,7 @@ function main(): void {
   cv.drawTextCentered(512, 84, 'SUNDAY, 6 DECEMBER 2026', 6, WHITE);
 
   // tagline
-  cv.drawTextCentered(512, 164, 'Six stories that defined the day - from Vandenberg to Beirut', 2, GREY);
+  cv.drawTextCentered(512, 164, 'Six stories that defined the day - from Abu Dhabi to Geneva', 2, GREY);
 
   // ---- lead story: NROL-132 ----
   cv.fillRect(28, 196, 8, 180, BLUE);
@@ -446,12 +492,12 @@ function main(): void {
       summary: 'President Stubb hosts 1,700 guests at the palace reception as torchlight fills Helsinki.',
       icon: (c, x, y, s) => iconFinlandFlag(c, x, y, s) },
     { x: 28, y: 607, kicker: 'ABU DHABI - SPORT', color: SAFFRON,
-      headline: 'F1 SEASON FINALE TODAY IN ABU DHABI',
-      summary: 'Hadjar starts on pole at 20:00 WIB; Red Bull and McLaren tied on 456 in the fight for third.',
+      headline: 'VERSTAPPEN WINS THE FINALE',
+      summary: 'Passed Piastri on lap 57 to win by 1.672s; Red Bull edges McLaren 485-484 for third.',
       icon: (c, x, y, s) => iconCheckers(c, x, y, s) },
     { x: 526, y: 607, kicker: 'GENEVA - CHESS', color: PURPLE,
-      headline: 'GUKESH NEEDS A WIN IN GAME 10',
-      summary: 'Defending champion trails Sindarov 3.5-5.5; he has White at 21:00 WIB.',
+      headline: 'GUKESH MISSES THE WIN',
+      summary: 'Draw in 43 moves after the missed 25.a4; Sindarov leads 6-4, four games left.',
       icon: (c, x, y, s) => iconChessboard(c, x, y, s) },
   ];
   for (const cell of cells) {
@@ -478,6 +524,10 @@ function main(): void {
   cv.drawTextCentered(512, 972, 'Sunday 6 December 2026 - the day in six stories', 2, GREY);
 
   const png = pngEncode(cv.buf, W, H);
+  // ---- sealed gate guard: 1024x1024 PNG, at most 1 MiB ----
+  if (png.length > MAX_BYTES) {
+    throw new Error(`gate: PNG is ${png.length} bytes, must be at most ${MAX_BYTES}`);
+  }
   const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
   mkdirSync(outDir, { recursive: true });
   const outPath = join(outDir, 'entry.png');

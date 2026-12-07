@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/news-image-20261206/XauWinner/news-image-20261206/rank.svg)](https://make.fun/bounty/news-image-20261206/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261206)
 [![reward](https://make.fun/badge/news-image-20261206/XauWinner/news-image-20261206/reward.svg)](https://make.fun/bounty/news-image-20261206?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261206)
 
-A one-page newspaper front page summing up Sunday 6 December 2026 in six verified stories - the SpaceX NROL-132 launch, Beirut clashes, Finland's Independence Day, the F1 season finale, World Chess Championship Game 10, and tanker fires in the Strait of Hormuz. Generated deterministically by main.ts (Node standard library only).
+A newspaper front page summing up Sunday 6 December 2026 in six verified stories: NROL-132, Beirut, Finland's Independence Day, Verstappen's Abu Dhabi win, Gukesh's missed win in Game 10, Hormuz fires. Drawn by main.ts (Node stdlib only).
 
 ## Run it
 
